@@ -1,4 +1,4 @@
-# 2-Player Door Race to 20
+# Data Doors
 
 A browser-based two-player probability game built for **MDM 4U0** featuring safe moves, dynamic door counts, limited bonus power-ups, empirical tracking, and a 50-game simulation.
 
