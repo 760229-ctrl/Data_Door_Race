@@ -1,515 +1,397 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Door Race to 25</title>
-  <style>
-    /* Basic look of the page and text */
-    body {
-      font-family: Arial, sans-serif;
-      background-color: #14171f;
-      color: #f5f5f5;
-      margin: 0;
-      padding: 20px;
-    }
-
-    /* Keeps the game centered and not too wide on big screens */
-    .page {
-      max-width: 850px;
-      margin: 0 auto;
-    }
-
-    h1 {
-      margin-top: 0;
-      color: #ff4d6d;
-    }
-
-    /* Row for the two player score cards */
-    .top-row {
-      display: flex;
-      gap: 15px;
-      margin-bottom: 20px;
-      flex-wrap: wrap;
-    }
-
-    /* Card style used for sections like rules, stats, and play log */
-    .box {
-      background-color: #1e2330;
-      border: 1px solid #323a4d;
-      border-radius: 10px;
-      padding: 15px;
-      margin-bottom: 18px;
-    }
-
-    .player-box {
-      flex: 1;
-      min-width: 220px;
-    }
-
-    /* Gold border highlights whose turn it is */
-    .active-player {
-      border: 2px solid #ffd166;
-    }
-
-    .big-score {
-      font-size: 32px;
-      font-weight: bold;
-      margin: 6px 0;
-    }
-
-    /* Button styles */
-    button {
-      padding: 10px 14px;
-      font-size: 15px;
-      font-weight: bold;
-      border: none;
-      border-radius: 7px;
-      cursor: pointer;
-      margin-right: 8px;
-      margin-top: 8px;
-    }
-
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .safe-btn {
-      background-color: #2ec4b6;
-      color: #0b1918;
-    }
-
-    .door-btn {
-      background-color: #e63946;
-      color: white;
-      padding: 16px 20px;
-    }
-
-    .small-btn {
-      background-color: #3a4359;
-      color: white;
-      font-size: 13px;
-      padding: 8px 12px;
-    }
-
-    .sim-btn {
-      background-color: #3a86ff;
-      color: white;
-      font-size: 13px;
-      padding: 8px 12px;
-    }
-
-    #status {
-      margin-top: 14px;
-      padding: 12px;
-      background-color: #12151d;
-      border-left: 4px solid #ffd166;
-      border-radius: 5px;
-    }
-
-    #winner {
-      margin-top: 12px;
-      padding: 12px;
-      background-color: #1b4332;
-      color: #b7e4c7;
-      border-radius: 7px;
-      font-weight: bold;
-      display: none;
-    }
-
-    #log {
-      height: 150px;
-      overflow-y: auto;
-      background-color: #12151d;
-      padding: 10px;
-      border-radius: 7px;
-      font-size: 14px;
-    }
-
-    p {
-      margin: 6px 0;
-    }
-  </style>
+<meta charset="UTF-8">
+<title>2 Player Race to 20</title>
+<style>
+  /* simple clean styling so it's easy to read in class */
+  body {
+    font-family: Arial, sans-serif;
+    max-width: 740px;
+    margin: 25px auto;
+    padding: 15px;
+    background: #f4f4f4;
+    color: #222;
+  }
+  .box {
+    background: #fff;
+    border: 2px solid #333;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  button {
+    padding: 9px 14px;
+    margin: 4px;
+    font-size: 15px;
+    cursor: pointer;
+    border-radius: 5px;
+    border: 1px solid #333;
+  }
+  .safeBtn { background: #d4edda; }
+  .doorBtn { background: #fff3cd; }
+  .bonusBtn { background: #d1ecf1; }
+  .resetBtn { background: #f8d7da; }
+  .scores {
+    display: flex;
+    gap: 18px;
+    margin: 12px 0;
+  }
+  .pBox {
+    flex: 1;
+    border: 1px solid #888;
+    padding: 12px;
+    border-radius: 6px;
+    background: #fafafa;
+  }
+  .activeTurn {
+    border: 2px solid #0056b3;
+    background: #eef6ff;
+  }
+  .bigScore {
+    font-size: 24px;
+    font-weight: bold;
+    display: block;
+    margin: 4px 0;
+  }
+  #winnerBox {
+    display: none;
+    background: #d4edda;
+    border: 2px solid #1e7e34;
+    padding: 12px;
+    border-radius: 6px;
+    font-weight: bold;
+    margin-bottom: 12px;
+  }
+  #log {
+    height: 155px;
+    overflow-y: auto;
+    background: #1e1e1e;
+    color: #eee;
+    padding: 10px;
+    font-family: Consolas, monospace;
+    font-size: 13px;
+    border-radius: 5px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+  }
+  th, td {
+    border: 1px solid #aaa;
+    padding: 6px 8px;
+    text-align: left;
+  }
+</style>
 </head>
 <body>
-  <div class="page">
-    <h1>Door Race to 25</h1>
-    <p>First player to reach 25 points wins. Scores cannot go below 0.</p>
 
-    <!-- Score cards for Player 1 and Player 2 -->
-    <div class="top-row">
-      <div id="p1Card" class="box player-box active-player">
-        <strong>Player 1</strong> <span id="p1TurnLabel">(Current Turn)</span>
-        <div id="p1Score" class="big-score">0</div>
-        <div id="p1DoorsText">Doors: 3 (0-9 pts)</div>
-      </div>
+<div class="box">
+  <h1>2-Player Door Race to 20</h1>
+  <p><b>Goal:</b> First player to reach <b>20 points</b> wins immediately! Scores cannot go below <b>0</b>.</p>
+  <ul>
+    <li><b>Safe (+1):</b> Always adds +1 point.</li>
+    <li><b>Doors:</b> Start with <b>2 doors</b>; once your score is <b>10 or more</b>, you get <b>3 doors</b>. If your score drops back <b>below 10</b>, you go back to <b>2 doors</b>. Right door = <b>+3 pts</b>, wrong door = <b>-1 pt</b>.</li>
+    <li><b>Bonus Power-Up:</b> Each player can use it <b>twice per match</b>. Picks a random number from <b>2 to 5</b> and adds that many points.</li>
+  </ul>
+</div>
 
-      <div id="p2Card" class="box player-box">
-        <strong>Player 2</strong> <span id="p2TurnLabel" style="display: none;">(Current Turn)</span>
-        <div id="p2Score" class="big-score">0</div>
-        <div id="p2DoorsText">Doors: 3 (0-9 pts)</div>
-      </div>
+<div class="box">
+  <div id="winnerBox"></div>
+  <h3 id="turnText">Current Turn: Player 1</h3>
+  <p id="doorInfoText">Active player has 2 doors available.</p>
+
+  <!-- score display for both players -->
+  <div class="scores">
+    <div id="p1Card" class="pBox activeTurn">
+      <b>Player 1</b>
+      <span class="bigScore"><span id="p1Score">0</span> / 20 pts</span>
+      Doors available: <span id="p1Doors">2</span><br>
+      Bonus left: <span id="p1BonusLeft">2</span>
     </div>
-
-    <!-- Main turn area: safe button, door buttons, and game controls -->
-    <div class="box">
-      <h2 id="turnTitle" style="margin-top: 0;">Player 1's Turn</h2>
-      <div id="oddsText">3 doors available (win chance: 33.3%)</div>
-
-      <button id="safeBtn" class="safe-btn" onclick="takeSafePoint()">Safe (+1 pt)</button>
-
-      <div style="margin-top: 12px;">Or pick a door (+3 if right, -1 if wrong):</div>
-      <div id="doorsArea"></div>
-
-      <div id="status">Pick Safe (+1 pt) or choose a door to start.</div>
-      <div id="winner"></div>
-
-      <div style="margin-top: 14px;">
-        <button class="small-btn" onclick="startNewGame()">New Game</button>
-        <button class="sim-btn" onclick="runSimGames()">Run 500 Sim Games</button>
-        <button class="small-btn" onclick="clearStats()">Reset Stats</button>
-      </div>
-    </div>
-
-    <!-- Game rules shown on screen -->
-    <div class="box">
-      <h3 style="margin-top: 0;">Rules</h3>
-      <p><strong>Safe Choice:</strong> Gain 1 point with no risk.</p>
-      <p><strong>Door Choice:</strong> Pick 1 door. Right door = +3 points. Wrong door = -1 point (minimum score is 0).</p>
-      <p><strong>More Doors as You Climb:</strong> 3 doors at 0–9 pts, 4 doors at 10–19 pts, 5 doors at 20+ pts.</p>
-      <p><strong>Milestone Events (10, 15, 20):</strong> First time you reach 10, 15, or 20 in a game, 50% chance to <strong>double your points</strong> and 50% chance to <strong>lose half your points</strong> (rounded down).</p>
-    </div>
-
-    <!-- Numbers tracked across games for empirical probability -->
-    <div class="box">
-      <h3 style="margin-top: 0;">Empirical Stats</h3>
-      <p>Completed Games: <span id="statGames">0</span></p>
-      <p>Player 1 Wins: <span id="statP1Wins">0</span> | Player 2 Wins: <span id="statP2Wins">0</span></p>
-      <p>Safe Picks: <span id="statSafe">0</span></p>
-      <p>Door Picks: <span id="statDoorTotal">0</span> (Correct: <span id="statDoorRight">0</span>)</p>
-      <p>Milestones Triggered: <span id="statMilestones">0</span></p>
-      <p id="simResult">Simulation: Not run yet.</p>
-    </div>
-
-    <!-- History of what happened each turn -->
-    <div class="box">
-      <h3 style="margin-top: 0;">Play Log</h3>
-      <div id="log"></div>
+    <div id="p2Card" class="pBox">
+      <b>Player 2</b>
+      <span class="bigScore"><span id="p2Score">0</span> / 20 pts</span>
+      Doors available: <span id="p2Doors">2</span><br>
+      Bonus left: <span id="p2BonusLeft">2</span>
     </div>
   </div>
 
-  <script>
-    // Track current scores, whose turn it is (0 = Player 1, 1 = Player 2), and if the game ended
-    let scores = [0, 0];
-    let turnPlayer = 0;
-    let gameEnded = false;
-    let hitMilestones = [[], []];
+  <!-- safe and bonus buttons -->
+  <div>
+    <button class="safeBtn" id="safeBtn" onclick="doSafeMove()">Safe (+1 pt)</button>
+    <button class="bonusBtn" id="bonusBtn" onclick="doBonusMove()">Bonus Power-Up (2 left)</button>
+  </div>
 
-    // Track overall counts for our math write-up
-    let gamesPlayed = 0;
-    let p1Wins = 0;
-    let p2Wins = 0;
-    let safePicks = 0;
-    let doorPicks = 0;
-    let rightDoors = 0;
-    let milestonesUsed = 0;
+  <!-- door buttons generated dynamically based on current player's score -->
+  <div id="doorsArea" style="margin-top: 8px;"></div>
 
-    // Decide how many doors appear based on a player's current points
-    function howManyDoors(points) {
-      if (points >= 20) {
-        return 5;
-      } else if (points >= 10) {
-        return 4;
-      } else {
-        return 3;
-      }
+  <hr style="margin: 14px 0;">
+
+  <!-- sim and full reset -->
+  <button onclick="run50Sim()">Run 50 Sim Games</button>
+  <button class="resetBtn" onclick="resetEverything()">Reset Everything</button>
+</div>
+
+<div class="box">
+  <h3>Empirical Stats</h3>
+  <table>
+    <tr>
+      <th>Stat</th>
+      <th>Value</th>
+    </tr>
+    <tr>
+      <td>Games Played</td>
+      <td id="statGames">0</td>
+    </tr>
+    <tr>
+      <td>Player 1 Wins / Player 2 Wins</td>
+      <td id="statWins">0 / 0</td>
+    </tr>
+    <tr>
+      <td>Safe Moves Used</td>
+      <td id="statSafe">0</td>
+    </tr>
+    <tr>
+      <td>Door Tries / Door Hits</td>
+      <td id="statDoors">0 / 0</td>
+    </tr>
+    <tr>
+      <td>Bonus Power-Ups Used</td>
+      <td id="statBonus">0</td>
+    </tr>
+  </table>
+</div>
+
+<div class="box">
+  <h3>Play Log</h3>
+  <div id="log"></div>
+</div>
+
+<script>
+// --- current match variables ---
+let scores = [0, 0]; // [player 1 score, player 2 score]
+let turn = 0; // 0 = Player 1, 1 = Player 2
+let bonusLeft = [2, 2]; // each player starts with 2 bonus uses per match
+let gameOver = false;
+
+// --- empirical stats across games until Reset Everything is clicked ---
+let stats = {
+  games: 0,
+  wins: [0, 0],
+  safeUsed: 0,
+  doorTries: 0,
+  doorHits: 0,
+  bonusUsed: 0
+};
+
+// write a line to the log box and scroll to bottom
+function addLog(msg) {
+  let logBox = document.getElementById("log");
+  logBox.innerHTML += msg + "<br>";
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+// 3 doors at 10+ points, 2 doors below 10 points (updates dynamically as score rises or falls)
+function getDoorCount(playerScore) {
+  if (playerScore >= 10) {
+    return 3;
+  }
+  return 2;
+}
+
+// refresh all scores, door counts, buttons, and stats on screen
+function updateScreen() {
+  let p1Doors = getDoorCount(scores[0]);
+  let p2Doors = getDoorCount(scores[1]);
+
+  document.getElementById("p1Score").innerText = scores[0];
+  document.getElementById("p2Score").innerText = scores[1];
+  document.getElementById("p1Doors").innerText = p1Doors;
+  document.getElementById("p2Doors").innerText = p2Doors;
+  document.getElementById("p1BonusLeft").innerText = bonusLeft[0];
+  document.getElementById("p2BonusLeft").innerText = bonusLeft[1];
+
+  let activeDoors = getDoorCount(scores[turn]);
+  document.getElementById("turnText").innerText =
+    gameOver ? "Game Over!" : "Current Turn: Player " + (turn + 1);
+  document.getElementById("doorInfoText").innerText =
+    "Player " + (turn + 1) + " has " + activeDoors + " doors available (Score: " + scores[turn] + ").";
+
+  // highlight active player box
+  document.getElementById("p1Card").className = turn === 0 && !gameOver ? "pBox activeTurn" : "pBox";
+  document.getElementById("p2Card").className = turn === 1 && !gameOver ? "pBox activeTurn" : "pBox";
+
+  // update safe and bonus buttons
+  document.getElementById("safeBtn").disabled = gameOver;
+  let bBtn = document.getElementById("bonusBtn");
+  bBtn.disabled = gameOver || bonusLeft[turn] <= 0;
+  bBtn.innerText = "Bonus Power-Up (" + bonusLeft[turn] + " left)";
+
+  // rebuild door buttons for the active player's current door count
+  let doorsDiv = document.getElementById("doorsArea");
+  doorsDiv.innerHTML = "";
+  for (let i = 1; i <= activeDoors; i++) {
+    let btn = document.createElement("button");
+    btn.className = "doorBtn";
+    btn.innerText = "Door " + i;
+    btn.disabled = gameOver;
+    btn.onclick = function() {
+      doDoorMove(i, activeDoors);
+    };
+    doorsDiv.appendChild(btn);
+  }
+
+  // update stats table
+  document.getElementById("statGames").innerText = stats.games;
+  document.getElementById("statWins").innerText = stats.wins[0] + " / " + stats.wins[1];
+  document.getElementById("statSafe").innerText = stats.safeUsed;
+  document.getElementById("statDoors").innerText = stats.doorTries + " / " + stats.doorHits;
+  document.getElementById("statBonus").innerText = stats.bonusUsed;
+}
+
+// check if active player reached or crossed 20 points
+function checkWin() {
+  if (scores[turn] >= 20) {
+    gameOver = true;
+    stats.games++;
+    stats.wins[turn]++;
+    let winBox = document.getElementById("winnerBox");
+    winBox.style.display = "block";
+    winBox.innerText = "Player " + (turn + 1) + " wins with " + scores[turn] + " points! Click Reset Everything to start over.";
+    addLog("<b>Player " + (turn + 1) + " wins with " + scores[turn] + " points!</b>");
+    return true;
+  }
+  return false;
+}
+
+// switch turn if nobody has won yet
+function endTurn() {
+  if (!checkWin()) {
+    turn = turn === 0 ? 1 : 0;
+  }
+  updateScreen();
+}
+
+// safe move: always +1 point
+function doSafeMove() {
+  if (gameOver) return;
+  scores[turn] += 1;
+  stats.safeUsed++;
+  addLog("Player " + (turn + 1) + " chose Safe (+1) -> Score: " + scores[turn]);
+  endTurn();
+}
+
+// bonus power-up: uses 1 of 2 charges, adds a random integer from 2 to 5 inclusive
+function doBonusMove() {
+  if (gameOver || bonusLeft[turn] <= 0) return;
+
+  bonusLeft[turn]--;
+  stats.bonusUsed++;
+
+  // random whole number between 2 and 5 (2, 3, 4, or 5)
+  let pts = Math.floor(Math.random() * 4) + 2;
+  scores[turn] += pts;
+
+  addLog("Player " + (turn + 1) + " used Bonus Power-Up and got +" + pts + " -> Score: " + scores[turn]);
+  endTurn();
+}
+
+// door move: +3 if right door, -1 if wrong door (floor at 0)
+function doDoorMove(pickedDoor, numDoors) {
+  if (gameOver) return;
+
+  stats.doorTries++;
+  let winningDoor = Math.floor(Math.random() * numDoors) + 1;
+
+  if (pickedDoor === winningDoor) {
+    scores[turn] += 3;
+    stats.doorHits++;
+    addLog("Player " + (turn + 1) + " picked Door " + pickedDoor + " of " + numDoors + " -> HIT (+3)! Score: " + scores[turn]);
+  } else {
+    scores[turn] -= 1;
+    if (scores[turn] < 0) {
+      scores[turn] = 0; // floor at 0 points
     }
+    addLog("Player " + (turn + 1) + " picked Door " + pickedDoor + " of " + numDoors + " (winner: Door " + winningDoor + ") -> MISS (-1). Score: " + scores[turn]);
+  }
 
-    // Add a new line to the top of the play log
-    function writeLog(message) {
-      let logBox = document.getElementById("log");
-      logBox.innerHTML = "<p>" + message + "</p>" + logBox.innerHTML;
-    }
+  endTurn();
+}
 
-    // Check if the player crossed 10, 15, or 20 for the first time this game
-    function checkMilestoneEvent(playerNum, beforeScore, afterScore) {
-      if (afterScore >= 25) {
-        return { points: afterScore, note: "" };
-      }
+// runs 50 simulated games using the current bot strategy
+function run50Sim() {
+  let simCount = 50;
 
-      let checkpoints = [10, 15, 20];
-      for (let i = 0; i < checkpoints.length; i++) {
-        let spot = checkpoints[i];
-        let alreadyTriggered = hitMilestones[playerNum].includes(spot);
+  for (let g = 0; g < simCount; g++) {
+    let simScores = [0, 0];
+    let simBonus = [2, 2];
+    let simTurn = 0;
 
-        if (beforeScore < spot && afterScore >= spot && !alreadyTriggered) {
-          hitMilestones[playerNum].push(spot);
-          milestonesUsed++;
+    while (simScores[0] < 20 && simScores[1] < 20) {
+      let s = simScores[simTurn];
+      let doors = s >= 10 ? 3 : 2;
 
-          // 50/50 chance: double points or lose half (rounded down)
-          let coinFlip = Math.random();
-          if (coinFlip < 0.5) {
-            let doubled = afterScore * 2;
-            return {
-              points: doubled,
-              note: " Milestone " + spot + "! DOUBLE POINTS (" + afterScore + " -> " + doubled + ")."
-            };
-          } else {
-            let halved = Math.floor(afterScore / 2);
-            return {
-              points: halved,
-              note: " Milestone " + spot + "! LOSE HALF POINTS (" + afterScore + " -> " + halved + ")."
-            };
-          }
-        }
-      }
-
-      return { points: afterScore, note: "" };
-    }
-
-    // Update points, check for a win, and switch turns
-    function updatePoints(change, moveText) {
-      if (gameEnded) return;
-
-      let beforeScore = scores[turnPlayer];
-      let afterScore = beforeScore + change;
-
-      // Keep score at 0 minimum
-      if (afterScore < 0) {
-        afterScore = 0;
-      }
-
-      let message = "Player " + (turnPlayer + 1) + " " + moveText + " (" + beforeScore + " -> " + afterScore + ").";
-
-      let milestoneResult = checkMilestoneEvent(turnPlayer, beforeScore, afterScore);
-      afterScore = milestoneResult.points;
-      message += milestoneResult.note;
-
-      scores[turnPlayer] = afterScore;
-      document.getElementById("status").innerText = message;
-      writeLog(message);
-
-      // Check if someone hit 25 or more to win
-      if (afterScore >= 25) {
-        gameEnded = true;
-        gamesPlayed++;
-        if (turnPlayer === 0) {
-          p1Wins++;
+      if (simBonus[simTurn] > 0 && s < 16) {
+        simBonus[simTurn]--;
+        stats.bonusUsed++;
+        let pts = Math.floor(Math.random() * 4) + 2;
+        simScores[simTurn] += pts;
+      } else if (s < 10) {
+        stats.doorTries++;
+        let pick = Math.floor(Math.random() * doors) + 1;
+        let winDoor = Math.floor(Math.random() * doors) + 1;
+        if (pick === winDoor) {
+          simScores[simTurn] += 3;
+          stats.doorHits++;
         } else {
-          p2Wins++;
+          simScores[simTurn] = Math.max(0, simScores[simTurn] - 1);
         }
-
-        refreshScreen();
-        let winBanner = document.getElementById("winner");
-        winBanner.style.display = "block";
-        winBanner.innerText = "Player " + (turnPlayer + 1) + " wins with " + afterScore + " points!";
-        writeLog("Player " + (turnPlayer + 1) + " won the game!");
-        refreshStats();
-        return;
-      }
-
-      // Switch to the other player's turn
-      if (turnPlayer === 0) {
-        turnPlayer = 1;
       } else {
-        turnPlayer = 0;
+        simScores[simTurn] += 1;
+        stats.safeUsed++;
       }
 
-      refreshScreen();
-      refreshStats();
-    }
-
-    // Player chose the guaranteed +1 point button
-    function takeSafePoint() {
-      if (gameEnded) return;
-      safePicks++;
-      updatePoints(1, "picked Safe (+1)");
-    }
-
-    // Player chose one of the doors
-    function chooseDoor(pickedDoor, totalDoors, winningDoor) {
-      if (gameEnded) return;
-      doorPicks++;
-
-      if (pickedDoor === winningDoor) {
-        rightDoors++;
-        updatePoints(3, "picked Door " + pickedDoor + " and got it RIGHT (+3)");
-      } else {
-        updatePoints(-1, "picked Door " + pickedDoor + " and got it WRONG (winning door was " + winningDoor + ", -1)");
-      }
-    }
-
-    // Redraw scores, active player highlight, and door buttons
-    function refreshScreen() {
-      document.getElementById("p1Score").innerText = scores[0];
-      document.getElementById("p2Score").innerText = scores[1];
-
-      let p1DoorCount = howManyDoors(scores[0]);
-      let p2DoorCount = howManyDoors(scores[1]);
-      document.getElementById("p1DoorsText").innerText = "Doors: " + p1DoorCount + " (" + (scores[0] < 10 ? "0-9" : scores[0] < 20 ? "10-19" : "20+") + " pts)";
-      document.getElementById("p2DoorsText").innerText = "Doors: " + p2DoorCount + " (" + (scores[1] < 10 ? "0-9" : scores[1] < 20 ? "10-19" : "20+") + " pts)";
-
-      if (turnPlayer === 0) {
-        document.getElementById("p1Card").classList.add("active-player");
-        document.getElementById("p2Card").classList.remove("active-player");
-        document.getElementById("p1TurnLabel").style.display = "inline";
-        document.getElementById("p2TurnLabel").style.display = "none";
-      } else {
-        document.getElementById("p2Card").classList.add("active-player");
-        document.getElementById("p1Card").classList.remove("active-player");
-        document.getElementById("p2TurnLabel").style.display = "inline";
-        document.getElementById("p1TurnLabel").style.display = "none";
+      if (simScores[simTurn] >= 20) {
+        stats.games++;
+        stats.wins[simTurn]++;
+        break;
       }
 
-      document.getElementById("turnTitle").innerText = "Player " + (turnPlayer + 1) + "'s Turn";
-      document.getElementById("safeBtn").disabled = gameEnded;
-
-      let activeDoors = howManyDoors(scores[turnPlayer]);
-      let winningDoor = Math.floor(Math.random() * activeDoors) + 1;
-      let winChance = ((1 / activeDoors) * 100).toFixed(1);
-      document.getElementById("oddsText").innerText = activeDoors + " doors available (win chance: " + winChance + "%)";
-
-      // Clear old door buttons and make new ones for this turn
-      let doorsArea = document.getElementById("doorsArea");
-      doorsArea.innerHTML = "";
-
-      for (let d = 1; d <= activeDoors; d++) {
-        let doorButton = document.createElement("button");
-        doorButton.className = "door-btn";
-        doorButton.innerText = "Door " + d;
-        doorButton.disabled = gameEnded;
-        doorButton.onclick = function () {
-          chooseDoor(d, activeDoors, winningDoor);
-        };
-        doorsArea.appendChild(doorButton);
-      }
+      simTurn = simTurn === 0 ? 1 : 0;
     }
+  }
 
-    // Update the stats numbers shown on the page
-    function refreshStats() {
-      document.getElementById("statGames").innerText = gamesPlayed;
-      document.getElementById("statP1Wins").innerText = p1Wins;
-      document.getElementById("statP2Wins").innerText = p2Wins;
-      document.getElementById("statSafe").innerText = safePicks;
-      document.getElementById("statDoorTotal").innerText = doorPicks;
-      document.getElementById("statDoorRight").innerText = rightDoors;
-      document.getElementById("statMilestones").innerText = milestonesUsed;
-    }
+  addLog("<i>Ran 50 simulated games! Check Empirical Stats table.</i>");
+  updateScreen();
+}
 
-    // Reset scores and start a fresh match (keeps overall stats)
-    function startNewGame() {
-      scores = [0, 0];
-      turnPlayer = 0;
-      gameEnded = false;
-      hitMilestones = [[], []];
-      document.getElementById("winner").style.display = "none";
-      document.getElementById("status").innerText = "New game started! Pick Safe (+1 pt) or choose a door.";
-      writeLog("--- New Game Started ---");
-      refreshScreen();
-    }
+// reset everything: scores, turns, bonus counts, game state, log, and stats
+function resetEverything() {
+  scores = [0, 0];
+  turn = 0;
+  bonusLeft = [2, 2];
+  gameOver = false;
 
-    // Reset all saved empirical stats back to 0
-    function clearStats() {
-      gamesPlayed = 0;
-      p1Wins = 0;
-      p2Wins = 0;
-      safePicks = 0;
-      doorPicks = 0;
-      rightDoors = 0;
-      milestonesUsed = 0;
-      document.getElementById("simResult").innerText = "Simulation: Not run yet.";
-      refreshStats();
-      writeLog("Stats reset.");
-    }
+  stats = {
+    games: 0,
+    wins: [0, 0],
+    safeUsed: 0,
+    doorTries: 0,
+    doorHits: 0,
+    bonusUsed: 0
+  };
 
-    // Play 500 pretend games quickly to gather extra sample data
-    function runSimGames() {
-      let howManyGames = 500;
-      let simP1Wins = 0;
-      let simDoorTries = 0;
-      let simDoorWins = 0;
-      let simTurns = 0;
-      let simMilestones = 0;
+  document.getElementById("winnerBox").style.display = "none";
+  document.getElementById("winnerBox").innerText = "";
+  document.getElementById("log").innerHTML = "";
+  addLog("Everything has been reset.");
+  updateScreen();
+}
 
-      for (let g = 0; g < howManyGames; g++) {
-        let simScores = [0, 0];
-        let simTriggered = [[], []];
-        let turnCount = 0;
-        let done = false;
-
-        while (!done && turnCount < 400) {
-          let p = turnCount % 2;
-          let prev = simScores[p];
-          let doors = howManyDoors(prev);
-          let next = prev;
-
-          // Pretend player picks a door below 10 points, then plays safe at 10+
-          if (prev < 10) {
-            simDoorTries++;
-            if (Math.random() < 1 / doors) {
-              simDoorWins++;
-              next = prev + 3;
-            } else {
-              next = prev - 1;
-            }
-          } else {
-            next = prev + 1;
-          }
-
-          if (next < 0) {
-            next = 0;
-          }
-
-          if (next < 25) {
-            let spots = [10, 15, 20];
-            for (let i = 0; i < spots.length; i++) {
-              let spot = spots[i];
-              if (prev < spot && next >= spot && !simTriggered[p].includes(spot)) {
-                simTriggered[p].push(spot);
-                simMilestones++;
-                if (Math.random() < 0.5) {
-                  next = next * 2;
-                } else {
-                  next = Math.floor(next / 2);
-                }
-                break;
-              }
-            }
-          }
-
-          simScores[p] = next;
-          turnCount++;
-
-          if (next >= 25) {
-            if (p === 0) {
-              simP1Wins++;
-            }
-            done = true;
-          }
-        }
-
-        simTurns += turnCount;
-      }
-
-      let p1WinRate = ((simP1Wins / howManyGames) * 100).toFixed(1);
-      let avgTurns = (simTurns / howManyGames).toFixed(1);
-      let doorHitRate = simDoorTries > 0 ? ((simDoorWins / simDoorTries) * 100).toFixed(1) : "0.0";
-
-      let summary =
-        "Sim (500 games): P1 wins " + p1WinRate + "% (" + simP1Wins + "/500) | " +
-        "Avg turns: " + avgTurns + " | " +
-        "Door hit rate: " + doorHitRate + "% (" + simDoorWins + "/" + simDoorTries + ") | " +
-        "Milestones: " + simMilestones;
-
-      document.getElementById("simResult").innerText = summary;
-      writeLog(summary);
-    }
-
-    // Run once when the page first opens
-    refreshScreen();
-    refreshStats();
-    writeLog("Game loaded.");
-  </script>
+// initialize display on page load
+updateScreen();
+</script>
 </body>
 </html>
